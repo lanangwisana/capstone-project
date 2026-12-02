@@ -1,4 +1,4 @@
-# Sistem Pengolah Data Analitik SMK Lugina (LUGINALITIK)
+# Sistem Pengolah Data Analitik SMK Lugina (Dalina)
 
 Folder proyek ini berisi layanan pengolah data di balik layar (backend) untuk dashboard pemetaan hasil evaluasi di SMK Lugina. Tugas utamanya adalah menerima data mentah, menghitung ringkasan angka, lalu mengirim hasilnya agar siap ditampilkan di halaman website dashboard.
 
