@@ -1,9 +1,8 @@
-streamlit
-pandas
-numpy
-scikit-learn
-plotly
 fastapi
 uvicorn
 python-multipart
+pandas
+numpy
 openpyxl
+plotly
+streamlit

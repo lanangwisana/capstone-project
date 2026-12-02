@@ -1,9 +1,15 @@
+import os
+import sys
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
 
 from analyzer import (
     baca_tabel,
@@ -12,6 +18,8 @@ from analyzer import (
     hitung_analitik_json,
     proses_otomatis,
 )
+
+router = APIRouter()
 
 app = FastAPI(
     title="UKK Competency Analytics API",
@@ -36,12 +44,12 @@ class AnalyzeRequest(BaseModel):
     source_name: str = Field(default="json_payload", description="Label sumber data")
 
 
-@app.get("/api/health")
+@router.get("/health")
 def health_check():
     return {"status": "ok", "service": "ukk-analytics-api"}
 
 
-@app.get("/api/sample")
+@router.get("/sample")
 def get_sample_analysis():
     df_sample = bersihkan_dan_kategorikan(data_contoh())
     return {
@@ -51,7 +59,7 @@ def get_sample_analysis():
     }
 
 
-@app.post("/api/analyze")
+@router.post("/analyze")
 def analyze_json(req: AnalyzeRequest):
     if not req.data:
         raise HTTPException(status_code=400, detail="Payload 'data' tidak boleh kosong.")
@@ -74,7 +82,7 @@ def analyze_json(req: AnalyzeRequest):
     }
 
 
-@app.post("/api/analyze/upload")
+@router.post("/analyze/upload")
 async def analyze_upload(
     files: List[UploadFile] = File(...),
     header_row: int = Form(-1),
@@ -120,6 +128,8 @@ async def analyze_upload(
         **hitung_analitik_json(clean_df),
     }
 
+
+app.include_router(router, prefix="/api")
 
 if __name__ == "__main__":
     import uvicorn
