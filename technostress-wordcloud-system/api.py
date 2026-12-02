@@ -1,12 +1,19 @@
 import os
+import sys
 import json
 import base64
 from typing import Any, List, Optional, Dict
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
 from src.pipeline import TechnostressPipeline
+
+router = APIRouter()
 
 app = FastAPI(
     title="Technostress Visual Analytics API",
@@ -30,20 +37,19 @@ class AnalyzeRequest(BaseModel):
     max_words: int = Field(default=60, ge=10, le=150)
     custom_stopwords: Optional[List[str]] = Field(default_factory=list)
 
-@app.get("/api/health")
+@router.get("/health")
 def health_check():
     return {"status": "ok", "service": "technostress-analytics-api"}
 
-@app.get("/api/sample")
+@router.get("/sample")
 def get_sample_data():
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    sample_path = os.path.join(base_dir, "data", "sample_payload.json")
+    sample_path = os.path.join(BASE_DIR, "data", "sample_payload.json")
     if not os.path.exists(sample_path):
         raise HTTPException(status_code=404, detail="File sample_payload.json tidak ditemukan")
     with open(sample_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
-@app.post("/api/analyze")
+@router.post("/analyze")
 def analyze_survey(req: AnalyzeRequest):
     stopwords_set = set(s.strip().lower() for s in (req.custom_stopwords or []) if s.strip())
     pipeline = TechnostressPipeline(additional_stopwords=stopwords_set)
@@ -100,6 +106,9 @@ def analyze_survey(req: AnalyzeRequest):
         },
         "wordclouds": wordcloud_images
     }
+
+
+app.include_router(router, prefix="/api")
 
 if __name__ == "__main__":
     import uvicorn
