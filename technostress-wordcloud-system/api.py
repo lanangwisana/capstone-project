@@ -131,6 +131,7 @@ def get_sample_data():
                         ],
                         "top_ngrams": {
                             "high": [{"Frasa": "error", "Frekuensi": 1}],
+                            "medium": [{"Frasa": "cukup", "Frekuensi": 1}],
                             "low": [{"Frasa": "lancar", "Frekuensi": 1}],
                         },
                         "wordclouds": {
@@ -183,21 +184,20 @@ def analyze_survey(req: TechnostressAnalyzeRequest):
                 wordcloud_images[cat] = None
 
     # Top n-grams (Frasa)
-    top_high = []
-    top_low = []
-    if freqs.get("Tinggi"):
-        top_high = pipeline.wc_generator.get_top_ngrams_df(freqs["Tinggi"], top_n=10).to_dict(orient="records")
-    if freqs.get("Rendah"):
-        top_low = pipeline.wc_generator.get_top_ngrams_df(freqs["Rendah"], top_n=10).to_dict(orient="records")
+    top_ngrams = {
+        key: (
+            pipeline.wc_generator.get_top_ngrams_df(freqs[cat], top_n=10).to_dict(orient="records")
+            if freqs.get(cat)
+            else []
+        )
+        for key, cat in [("high", "Tinggi"), ("medium", "Sedang"), ("low", "Rendah")]
+    }
 
     return {
         "success": True,
         "summary": summary,
         "students": chart_records,
-        "top_ngrams": {
-            "high": top_high,
-            "low": top_low
-        },
+        "top_ngrams": top_ngrams,
         "wordclouds": wordcloud_images
     }
 

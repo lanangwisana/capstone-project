@@ -113,7 +113,11 @@ class TechnostressPipeline:
         can_render_chart = (len(chart_missing_params) == 0)
 
         # 4. Pemeriksaan Syarat Visualisasi 2: Word Cloud Komparatif (essay_1 ... essay_N)
-        essay_cols = [c for c in df.columns if re.search(r"essay|esai|komentar|ulasan", c, re.IGNORECASE) and df[c].dtype == "object"]
+        essay_cols = [
+            c for c in df.columns
+            if re.search(r"essay|esai|komentar|ulasan", c, re.IGNORECASE)
+            and (pd.api.types.is_string_dtype(df[c]) or pd.api.types.is_object_dtype(df[c]))
+        ]
         
         wordcloud_missing_params = []
         if identity_missing:
