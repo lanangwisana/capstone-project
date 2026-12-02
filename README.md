@@ -42,6 +42,7 @@ python main.py
 
 - Cek status layanan: `http://localhost:8000`
 - Halaman panduan dan uji coba layanan: `http://localhost:8000/docs`
+- Halaman panduan baca alternatif: `http://localhost:8000/redoc`
 
 ## Alamat Layanan yang Disediakan
 
@@ -53,6 +54,8 @@ Saat program utama berjalan di `http://localhost:8000`, berikut daftar alamat ya
 - `/api/ukk/sample` : Mengambil contoh data dan hasil pemetaan nilai UKK.
 - `/api/ukk/analyze` : Mengolah data nilai UKK yang dikirim langsung dari aplikasi.
 - `/api/ukk/analyze/upload` : Mengolah data nilai UKK dari unggahan file Excel atau CSV.
+
+Penjelasan lengkap mengenai format data yang perlu dikirim, contoh isian, hingga tombol simulasi uji coba langsung sudah tersedia di halaman `http://localhost:8000/docs` saat program dijalankan.
 
 ## Menjalankan Tampilan Percobaan Mandiri
 

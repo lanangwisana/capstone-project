@@ -28,13 +28,38 @@ def load_module_router(module_name: str, folder_name: str, file_name: str = "api
 technostress_router = load_module_router("technostress_api", "technostress-wordcloud-system")
 ukk_router = load_module_router("ukk_api", "ukk-system")
 
+TAGS_METADATA = [
+    {
+        "name": "Gateway",
+        "description": "Endpoint utama untuk mengecek status layanan dan daftar modul yang aktif.",
+    },
+    {
+        "name": "Technostress & Word Cloud",
+        "description": (
+            "Pemetaan tingkat stres teknologi siswa (Rendah, Sedang, Tinggi) "
+            "serta ekstraksi kata/frasa keluhan menjadi gambar Word Cloud."
+        ),
+    },
+    {
+        "name": "Uji Kompetensi Keahlian (UKK)",
+        "description": (
+            "Pemetaan hasil nilai UKK SMK per tahun, klasifikasi rubrik kompetensi, "
+            "statistik sebaran nilai, dan perbandingan antar paket soal."
+        ),
+    },
+]
+
 app = FastAPI(
-    title="LUGINALITIK - Sistem Analitik Terpadu SMK Lugina",
+    title="Dalina - Dashboard Analitik SMK Lugina",
     description=(
-        "Backend API terpadu untuk pemetaan hasil evaluasi SMK Lugina: "
-        "Technostress & Word Cloud, Uji Kompetensi Keahlian (UKK), serta modul berikutnya."
+        "Backend API terpadu untuk dashboard pemetaan hasil evaluasi SMK Lugina.\n\n"
+        "### Modul Aktif:\n"
+        "- **Technostress & Word Cloud** (`/api/technostress/...`)\n"
+        "- **Uji Kompetensi Keahlian / UKK** (`/api/ukk/...`)\n\n"
+        "Setiap endpoint sudah dilengkapi contoh data sehingga dapat langsung diuji lewat tombol **Try it out**."
     ),
     version="1.0.0",
+    openapi_tags=TAGS_METADATA,
 )
 
 # Aktifkan CORS untuk frontend (Next.js, dll.)
@@ -47,10 +72,15 @@ app.add_middleware(
 )
 
 
-@app.get("/")
+@app.get(
+    "/",
+    tags=["Gateway"],
+    summary="Informasi Gateway",
+    description="Menampilkan informasi dasar layanan serta daftar alamat modul analitik yang tersedia.",
+)
 def root_info():
     return {
-        "service": "luginalitik-analytics-gateway",
+        "service": "dalina-analytics-gateway",
         "docs": "/docs",
         "modules": {
             "technostress": "/api/technostress",
@@ -59,11 +89,16 @@ def root_info():
     }
 
 
-@app.get("/api/health")
+@app.get(
+    "/api/health",
+    tags=["Gateway"],
+    summary="Cek Status Gateway",
+    description="Memastikan seluruh layanan utama berjalan normal dan modul terdaftar aktif.",
+)
 def health_check():
     return {
         "status": "ok",
-        "service": "luginalitik-analytics-gateway",
+        "service": "dalina-analytics-gateway",
         "modules": ["technostress", "ukk"],
     }
 
