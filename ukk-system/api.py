@@ -75,13 +75,15 @@ def health_check():
 @router.get(
     "/sample",
     summary="Ambil Hasil Pemetaan Data Contoh UKK",
-    description="Menghasilkan data contoh multi-tahun (2022, 2024, 2026 sebanyak 600 siswa) lengkap dengan ringkasan, proporsi rubrik, kuartil distribusi, dan analisis paket soal.",
+    description="Menghasilkan data contoh multi-tahun (2022, 2024, 2026 sebanyak 600 siswa) lengkap dengan array `data` (siap dikirim ke `/analyze`), ringkasan, proporsi rubrik, kuartil distribusi, dan analisis paket soal.",
 )
 def get_sample_analysis():
-    df_sample = bersihkan_dan_kategorikan(data_contoh())
+    raw_df = data_contoh()
+    df_sample = bersihkan_dan_kategorikan(raw_df)
     return {
         "success": True,
         "source": "sample",
+        "data": raw_df.to_dict(orient="records"),
         **hitung_analitik_json(df_sample),
     }
 
