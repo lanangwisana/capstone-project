@@ -7,7 +7,7 @@ Seluruh layanan sudah digabungkan dalam satu pintu utama sehingga website tampil
 ## Layanan yang Tersedia
 
 1. Pemetaan Technostress dan Word Cloud (`technostress-wordcloud-system`)
-   Mengolah data survei siswa berupa nilai skor stres dan jawaban esai. Sistem mengelompokkan tingkat stres siswa (Rendah, Sedang, Tinggi) serta merangkum kata atau keluhan yang paling sering muncul menjadi gambar awan kata.
+   Mengolah file survei siswa (Excel atau CSV sesuai template) yang berisi jawaban skala Likert (1-5) per pertanyaan dan jawaban esai. Sistem mengelompokkan tingkat stres siswa (Rendah, Sedang, Tinggi), memetakan nilai tiap pertanyaan pada grafik sebaran untuk melihat bagian mana yang masih dirasa kurang oleh siswa, serta merangkum keluhan utama menjadi gambar awan kata.
 
 2. Pemetaan Hasil UKK / Uji Kompetensi Keahlian (`ukk-system`)
    Mengolah data nilai ujian praktik siswa, baik dari unggahan file Excel/CSV maupun data yang dikirim langsung. Sistem otomatis menyusun ringkasan nilai per tahun, pembagian predikat kompetensi (Belum Kompeten, Cukup Kompeten, Kompeten, Sangat Kompeten), sebaran nilai, serta perbandingan antar paket soal.
@@ -49,8 +49,9 @@ python main.py
 Saat program utama berjalan di `http://localhost:8000`, berikut daftar alamat yang dipakai oleh dashboard website:
 
 - `/api/health` : Mengecek apakah seluruh layanan sedang aktif.
-- `/api/technostress/sample` : Mengambil contoh data survei Technostress.
-- `/api/technostress/analyze` : Mengolah data survei Technostress menjadi ringkasan angka dan gambar awan kata.
+- `/api/technostress/template` : Mengunduh file template Excel untuk pengisian data survei Technostress.
+- `/api/technostress/sample` : Mengambil contoh hasil pemetaan survei Technostress.
+- `/api/technostress/analyze` : Mengolah unggahan file survei Technostress (Excel atau CSV) menjadi ringkasan tingkat stres, sebaran nilai per pertanyaan, dan gambar awan kata.
 - `/api/ukk/sample` : Mengambil contoh data dan hasil pemetaan nilai UKK.
 - `/api/ukk/analyze` : Mengolah data nilai UKK yang dikirim langsung dari aplikasi.
 - `/api/ukk/analyze/upload` : Mengolah data nilai UKK dari unggahan file Excel atau CSV.
