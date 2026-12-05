@@ -36,8 +36,8 @@ TAGS_METADATA = [
     {
         "name": "Technostress & Word Cloud",
         "description": (
-            "Pemetaan tingkat stres teknologi siswa (Rendah, Sedang, Tinggi) "
-            "serta ekstraksi kata/frasa keluhan menjadi gambar Word Cloud."
+            "Upload file survei CSV/Excel sesuai template (`[Q][Likert]` dan `[Q][Essay]`) untuk pemetaan "
+            "tingkat stres siswa, Scatter Plot nilai per pertanyaan (1-5), dan gambar Word Cloud."
         ),
     },
     {
