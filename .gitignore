@@ -50,3 +50,12 @@ UJI_*.md
 USE_CASE_DRAWIO.md
 USE_CASE_SPECIFICATION.md
 Posisi Pentaho & Penggunaan Python.md
+
+# ==============================================================================
+# Environment & Secrets
+# ==============================================================================
+.env
+.env.local
+.env.prod
+*.sqlite
+*.db

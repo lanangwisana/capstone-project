@@ -1,5 +1,5 @@
 fastapi
-uvicorn
+uvicorn[standard]
 python-multipart
 pandas>=2.0.0
 numpy>=1.24.0
@@ -10,3 +10,10 @@ Sastrawi>=1.0.1
 plotly
 streamlit>=1.30.0
 requests
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.9
+alembic>=1.13.0
+python-dotenv>=1.0.0
+pyjwt>=2.8.0
+bcrypt>=4.1.0
+email-validator>=2.1.0
