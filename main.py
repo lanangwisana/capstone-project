@@ -1,11 +1,21 @@
+from contextlib import asynccontextmanager
 import importlib.util
 import os
 import sys
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from app.auth import ensure_initial_admin
+from app.auth_router import auth_router, users_router
+from app.config import settings
+from app.database import SessionLocal, get_db
 
 
 def load_module_router(module_name: str, folder_name: str, file_name: str = "api.py"):
@@ -28,23 +38,45 @@ def load_module_router(module_name: str, folder_name: str, file_name: str = "api
 technostress_router = load_module_router("technostress_api", "technostress-wordcloud-system")
 ukk_router = load_module_router("ukk_api", "ukk-system")
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    db = SessionLocal()
+    try:
+        ensure_initial_admin(db)
+    except Exception as exc:
+        # Tidak memblokir startup jika tabel belum dimigrasi saat pengecekan lokal
+        print(f"[startup] Peringatan inisialisasi admin awal: {exc}")
+    finally:
+        db.close()
+    yield
+
+
 TAGS_METADATA = [
     {
         "name": "Gateway",
-        "description": "Endpoint utama untuk mengecek status layanan dan daftar modul yang aktif.",
+        "description": "Endpoint utama untuk mengecek status layanan, koneksi database, dan daftar modul aktif.",
+    },
+    {
+        "name": "Autentikasi",
+        "description": "Login Admin & Guru menggunakan email dan password untuk memperoleh token JWT.",
+    },
+    {
+        "name": "Manajemen Pengguna (Admin)",
+        "description": "Pengelolaan akun Guru dan Admin (khusus peran Admin).",
     },
     {
         "name": "Technostress & Word Cloud",
         "description": (
-            "Pemetaan tingkat stres teknologi siswa (Rendah, Sedang, Tinggi) "
-            "serta ekstraksi kata/frasa keluhan menjadi gambar Word Cloud."
+            "Upload file survei CSV/Excel sesuai template (`[Q][Likert]` dan `[Q][Essay]`) untuk pemetaan "
+            "tingkat stres siswa, Scatter Plot nilai per pertanyaan (1-5), riwayat database, dan Word Cloud."
         ),
     },
     {
         "name": "Uji Kompetensi Keahlian (UKK)",
         "description": (
             "Pemetaan hasil nilai UKK SMK per tahun, klasifikasi rubrik kompetensi, "
-            "statistik sebaran nilai, dan perbandingan antar paket soal."
+            "statistik sebaran nilai, perbandingan antar paket soal, dan riwayat database."
         ),
     },
 ]
@@ -54,18 +86,20 @@ app = FastAPI(
     description=(
         "Backend API terpadu untuk dashboard pemetaan hasil evaluasi SMK Lugina.\n\n"
         "### Modul Aktif:\n"
+        "- **Autentikasi & Pengguna** (`/api/auth/...`, `/api/users/...`)\n"
         "- **Technostress & Word Cloud** (`/api/technostress/...`)\n"
         "- **Uji Kompetensi Keahlian / UKK** (`/api/ukk/...`)\n\n"
-        "Setiap endpoint sudah dilengkapi contoh data sehingga dapat langsung diuji lewat tombol **Try it out**."
+        "Untuk endpoint yang menyimpan atau membaca data sekolah di database, silakan login lewat "
+        "`POST /api/auth/login` lalu klik tombol **Authorize** di pojok kanan atas dengan memasukkan token JWT."
     ),
-    version="1.0.0",
+    version="2.0.0",
     openapi_tags=TAGS_METADATA,
+    lifespan=lifespan,
 )
 
-# Aktifkan CORS untuk frontend (Next.js, dll.)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -83,6 +117,8 @@ def root_info():
         "service": "dalina-analytics-gateway",
         "docs": "/docs",
         "modules": {
+            "auth": "/api/auth",
+            "users": "/api/users",
             "technostress": "/api/technostress",
             "ukk": "/api/ukk",
         },
@@ -92,17 +128,26 @@ def root_info():
 @app.get(
     "/api/health",
     tags=["Gateway"],
-    summary="Cek Status Gateway",
-    description="Memastikan seluruh layanan utama berjalan normal dan modul terdaftar aktif.",
+    summary="Cek Status Gateway & Database",
+    description="Memastikan layanan utama berjalan normal dan koneksi ke PostgreSQL aktif.",
 )
-def health_check():
+def health_check(db: Session = Depends(get_db)):
+    db_status = "connected"
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        db_status = "disconnected"
+
     return {
-        "status": "ok",
+        "status": "ok" if db_status == "connected" else "degraded",
         "service": "dalina-analytics-gateway",
-        "modules": ["technostress", "ukk"],
+        "database": db_status,
+        "modules": ["auth", "users", "technostress", "ukk"],
     }
 
 
+app.include_router(auth_router, prefix="/api/auth", tags=["Autentikasi"])
+app.include_router(users_router, prefix="/api/users", tags=["Manajemen Pengguna (Admin)"])
 app.include_router(
     technostress_router,
     prefix="/api/technostress",
@@ -113,10 +158,6 @@ app.include_router(
     prefix="/api/ukk",
     tags=["Uji Kompetensi Keahlian (UKK)"],
 )
-
-# Nanti jika modul UI/UX sudah dibuat, cukup tambahkan seperti ini:
-# uiux_router = load_module_router("uiux_api", "uiux-system")
-# app.include_router(uiux_router, prefix="/api/uiux", tags=["Asesmen UI/UX"])
 
 
 if __name__ == "__main__":

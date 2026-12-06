@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: dalina_postgres_dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dalina_db}
+      POSTGRES_USER: ${POSTGRES_USER:-dalina_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dalina_dev_pass}
+    ports:
+      # Port 5433 di laptop agar tidak bentrok dengan PostgreSQL lokal (5432)
+      - "5433:5432"
+    volumes:
+      - dalina_pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dalina_user} -d ${POSTGRES_DB:-dalina_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: dalina_api_dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    command: sh -c "alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+
+volumes:
+  dalina_pgdata_dev:
