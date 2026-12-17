@@ -12,8 +12,10 @@ from .wordcloud_generator import WordCloudGenerator
 
 
 PREFIX_PATTERN = re.compile(r"^\s*(?:\[(?:q|likert|essay|esai)\]\s*)+", re.IGNORECASE)
-ESSAY_PATTERN = re.compile(r"\[(?:essay|esai)\]|essay|esai|komentar|ulasan", re.IGNORECASE)
-LIKERT_PREFIX_PATTERN = re.compile(r"\[likert\]|\[q\]", re.IGNORECASE)
+ESSAY_PREFIX_PATTERN = re.compile(r"\[(?:essay|esai)\]", re.IGNORECASE)
+ESSAY_FALLBACK_PATTERN = re.compile(r"(?<![a-zA-Z])(?:essay|esai|komentar|ulasan)(?![a-zA-Z])", re.IGNORECASE)
+LIKERT_EXPLICIT_PATTERN = re.compile(r"\[likert\]", re.IGNORECASE)
+Q_PREFIX_PATTERN = re.compile(r"\[q\]", re.IGNORECASE)
 
 
 def clean_question_label(column_name: str) -> str:
@@ -116,19 +118,32 @@ class TechnostressPipeline:
 
         reserved = {c for c in [id_col, name_col, post_date_col, kalkulasi_col, kategori_col] if c}
 
+        # Prioritas 1: prefix eksplisit [Essay]/[Esai] dan [Likert] agar tidak tertukar isi kata seperti "desain"
         essay_cols = [
             c for c in cols
-            if c not in reserved and ESSAY_PATTERN.search(c)
+            if c not in reserved and ESSAY_PREFIX_PATTERN.search(c)
         ]
         reserved.update(essay_cols)
 
-        # Prioritas 1: kolom dengan prefix [Likert] atau [Q] (tanpa [Essay])
         likert_cols = [
             c for c in cols
-            if c not in reserved and LIKERT_PREFIX_PATTERN.search(c)
+            if c not in reserved and LIKERT_EXPLICIT_PATTERN.search(c)
         ]
+        reserved.update(likert_cols)
 
-        # Prioritas 2 (fallback jika file lama tidak memakai prefix): kolom non-standar bernilai numerik 1-5
+        # Prioritas 2: fallback nama kolom esai tanpa prefix (mis. essay_1, komentar)
+        for c in cols:
+            if c not in reserved and ESSAY_FALLBACK_PATTERN.search(c):
+                essay_cols.append(c)
+                reserved.add(c)
+
+        # Prioritas 3: fallback prefix [Q] tanpa [Likert]/[Essay]
+        for c in cols:
+            if c not in reserved and Q_PREFIX_PATTERN.search(c):
+                likert_cols.append(c)
+                reserved.add(c)
+
+        # Prioritas 4: fallback kolom non-standar bernilai numerik 1-5
         if not likert_cols:
             for c in cols:
                 if c in reserved:
